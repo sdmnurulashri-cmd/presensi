@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presensi Nurul Ashri</title>
+<style>
+  :root { --hijau:#1f6f4a; --hijau-muda:#e7f3ec; --oranye:#b45309; --merah:#b91c1c; --abu:#6b7280; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background:#f4f6f5; color:#1f2937; }
+  header { background:var(--hijau); color:#fff; padding:16px 18px; }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:4px 0 0; font-size:13px; opacity:.85; }
+  main { max-width:480px; margin:0 auto; padding:14px; }
+  .kartu { background:#fff; border-radius:12px; padding:14px; margin-bottom:12px;
+           box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  label { display:block; font-size:13px; font-weight:600; margin:10px 0 6px; }
+  label:first-child { margin-top:0; }
+  input, select, textarea { width:100%; padding:11px 12px; font-size:16px; border:1px solid #d1d5db;
+           border-radius:8px; background:#fff; }
+  textarea { resize:vertical; min-height:88px; font-family:inherit; }
+  .baris { display:flex; gap:8px; }
+  .baris > * { flex:1; }
+  .jenis { display:flex; flex-wrap:wrap; gap:8px; }
+  .jenis button { flex:1 1 30%; padding:12px 6px; border:1px solid #d1d5db; background:#fff;
+           border-radius:8px; font-size:15px; cursor:pointer; }
+  .jenis button.aktif { background:var(--hijau); color:#fff; border-color:var(--hijau); }
+  .info { font-size:13px; color:var(--abu); margin-top:6px; line-height:1.45; }
+  .ok { color:var(--hijau); } .warn { color:var(--oranye); } .err { color:var(--merah); }
+  .tombol { width:100%; padding:14px; font-size:16px; font-weight:600; border:0; border-radius:10px;
+           cursor:pointer; }
+  .tombol.utama { background:var(--hijau); color:#fff; }
+  .tombol.kedua { background:var(--hijau-muda); color:var(--hijau); }
+  .tombol:disabled { opacity:.5; cursor:not-allowed; }
+  #pratinjau { width:100%; border-radius:8px; margin-top:10px; display:none; }
+  #hasil { display:none; }
+  #hasil.tampil { display:block; }
+  .kecil { font-size:12px; color:var(--abu); text-align:center; margin-top:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Presensi Yayasan Nurul Ashri</h1>
+  <p id="jam">—</p>
+</header>
+
+<main>
+  <div class="kartu" id="hasil"></div>
+
+  <div class="kartu">
+    <div class="baris">
+      <div>
+        <label for="kode">Kode Pegawai</label>
+        <input id="kode" autocomplete="username" autocapitalize="characters" placeholder="mis. YYS001">
+      </div>
+      <div>
+        <label for="pin">PIN</label>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••••">
+      </div>
+    </div>
+  </div>
+
+  <div class="kartu">
+    <label>Jenis Presensi</label>
+    <div class="jenis" id="jenis"></div>
+    <div id="wadahLembur" style="display:none">
+      <div class="baris">
+        <div>
+          <label for="rencanaJam">Rencana durasi <span class="warn">(wajib)</span></label>
+          <select id="rencanaJam">
+            <option value="">— pilih —</option>
+            <option>0.5</option><option>1</option><option>1.5</option><option>2</option>
+            <option>2.5</option><option>3</option><option>3.5</option><option>4</option>
+            <option>5</option><option>6</option><option>7</option><option>8</option>
+          </select>
+        </div>
+        <div>
+          <label for="pemberiPerintah">Diperintahkan oleh <span class="warn">(wajib)</span></label>
+          <input id="pemberiPerintah" maxlength="100" placeholder="Nama atasan">
+        </div>
+      </div>
+      <div class="info">Durasi dalam jam. Lebih dari 4 jam hanya untuk lembur di hari libur.
+        Setelah selesai, lakukan presensi <b>Lembur Selesai</b>; jam lembur dihitung dari jam server.</div>
+    </div>
+  </div>
+
+  <div class="kartu">
+    <label for="lokasi">Lokasi Check-in</label>
+    <select id="lokasi"><option value="">Memuat daftar lokasi…</option></select>
+    <div id="wadahTempat" style="display:none">
+      <label for="namaTempat">Nama tempat / lokasi <span class="warn">(wajib)</span></label>
+      <input id="namaTempat" maxlength="100" placeholder="mis. Kantor Kemenag Sleman, rumah donatur di Godean">
+    </div>
+    <div class="info" id="infoGps">Mencari lokasi GPS…</div>
+    <button class="tombol kedua" id="btnGps" style="margin-top:10px">Perbarui Lokasi GPS</button>
+
+    <label for="keterangan"><span id="labelKet">Rencana kerja hari ini</span> <span class="warn">(wajib)</span></label>
+    <textarea id="keterangan" maxlength="500" placeholder="Tuliskan rencana kerja hari ini. Untuk dinas luar / lokasi lain, sebutkan juga keperluannya."></textarea>
+  </div>
+
+  <div class="kartu">
+    <label>Foto Selfie</label>
+    <input id="foto" type="file" accept="image/*" capture="user" style="display:none">
+    <button class="tombol kedua" id="btnFoto">📷 Ambil Foto</button>
+    <img id="pratinjau" alt="Pratinjau foto">
+    <div class="info" id="infoFoto"></div>
+  </div>
+
+  <button class="tombol utama" id="btnKirim" disabled>Kirim Presensi</button>
+  <p class="kecil">Waktu presensi dicatat menurut jam server, bukan jam HP.<br>
+    Foto dan lokasi dipakai hanya untuk keperluan presensi.</p>
+</main>
+
+<script>
+/* ============ PENGATURAN ============
+ * Isi dengan URL Web App Apps Script (berakhiran /exec) bila halaman ini
+ * di-hosting di luar Apps Script (GitHub Pages, Netlify, dsb.).
+ * Bila halaman dilayani langsung oleh Apps Script, biarkan apa adanya.
+ */
+const API_URL = 'GANTI_DENGAN_URL_WEB_APP_/exec';
+
+const PAKAI_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const $ = id => document.getElementById(id);
+const state = { jenis: '', lokasi: [], kodeLain: 'LAIN', gps: null, foto: null, umurFoto: null };
+
+/* ---------- Komunikasi dengan server ---------- */
+function panggil(fungsi, data) {
+  if (PAKAI_GAS) {
+    return new Promise((ok, gagal) => {
+      google.script.run.withSuccessHandler(ok).withFailureHandler(gagal)[fungsi](data);
+    });
+  }
+  if (fungsi === 'getConfig') {
+    return fetch(API_URL + '?action=config').then(r => r.json());
+  }
+  // text/plain agar tidak memicu preflight CORS
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                          body: JSON.stringify(data) }).then(r => r.json());
+}
+
+/* ---------- Jam ---------- */
+function tick() {
+  $('jam').textContent = new Date().toLocaleString('id-ID',
+    { weekday:'long', day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+setInterval(tick, 1000); tick();
+
+/* ---------- Muat konfigurasi ---------- */
+async function muatConfig() {
+  try {
+    const cfg = await panggil('getConfig');
+    if (!cfg.ok) throw new Error('config');
+    state.lokasi = cfg.lokasi; state.kodeLain = cfg.kodeLain;
+    const wadah = $('jenis'); wadah.innerHTML = '';
+    cfg.jenis.forEach(j => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = j;
+      b.onclick = () => { state.jenis = j;
+        [...wadah.children].forEach(x => x.classList.toggle('aktif', x === b));
+        if (j === 'Dinas Luar') $('lokasi').value = state.kodeLain;
+        aturLabelKet(j);
+        perbaruiInfoLokasi(); cekSiap(); };
+      wadah.appendChild(b);
+    });
+    isiDaftarLokasi();
+  } catch (e) {
+    $('lokasi').innerHTML = '<option value="">Gagal memuat lokasi</option>';
+    tampilHasil(false, 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu muat ulang halaman.');
+  }
+}
+
+function isiDaftarLokasi() {
+  const sel = $('lokasi'); const pilihan = sel.value;
+  sel.innerHTML = '<option value="">— Pilih lokasi —</option>';
+  state.lokasi.forEach(l => {
+    const o = document.createElement('option'); o.value = l.kode;
+    let teks = l.nama;
+    if (state.gps) teks += ' · ' + formatJarak(jarakMeter(state.gps.lat, state.gps.lng, l.lat, l.lng));
+    o.textContent = teks; sel.appendChild(o);
+  });
+  const o = document.createElement('option'); o.value = state.kodeLain;
+  o.textContent = 'Lokasi lain / dinas luar'; sel.appendChild(o);
+  if (pilihan) sel.value = pilihan;
+}
+
+/* ---------- Label rencana / hasil kerja ---------- */
+const TEKS_KET = {
+  'Masuk': ['Rencana kerja hari ini', 'Tuliskan rencana kerja hari ini.'],
+  'Dinas Luar': ['Rencana kerja hari ini', 'Tuliskan rencana kerja hari ini beserta keperluan dinas luarnya.'],
+  'Pulang': ['Hasil kerja hari ini', 'Tuliskan hasil kerja hari ini: apa yang selesai, apa yang tertunda, dan kendalanya.'],
+  'Lembur Mulai': ['Tugas lembur', 'Tuliskan pekerjaan yang akan dikerjakan saat lembur.'],
+  'Lembur Selesai': ['Hasil lembur', 'Tuliskan hasil pekerjaan selama lembur.']
+};
+function aturLabelKet(jenis) {
+  const t = TEKS_KET[jenis] || TEKS_KET['Masuk'];
+  $('labelKet').textContent = t[0];
+  $('keterangan').placeholder = t[1];
+  $('wadahLembur').style.display = jenis === 'Lembur Mulai' ? 'block' : 'none';
+}
+
+/* ---------- GPS ---------- */
+function ambilGps() {
+  if (!navigator.geolocation) { $('infoGps').innerHTML = '<span class="err">Perangkat tidak mendukung GPS.</span>'; return; }
+  $('infoGps').textContent = 'Mencari lokasi GPS…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    state.gps = { lat: pos.coords.latitude, lng: pos.coords.longitude, akurasi: pos.coords.accuracy };
+    isiDaftarLokasi();
+    // pilih otomatis lokasi terdekat yang masuk radius
+    if (!$('lokasi').value && state.jenis !== 'Dinas Luar') {
+      let terdekat = null;
+      state.lokasi.forEach(l => { const j = jarakMeter(state.gps.lat, state.gps.lng, l.lat, l.lng);
+        if (j <= l.radius && (!terdekat || j < terdekat.j)) terdekat = { kode: l.kode, j }; });
+      if (terdekat) $('lokasi').value = terdekat.kode;
+    }
+    perbaruiInfoLokasi(); cekSiap();
+  }, err => {
+    const pesan = { 1: 'Izin lokasi ditolak. Buka pengaturan browser dan izinkan lokasi untuk halaman ini.',
+                    2: 'Lokasi tidak tersedia. Pastikan GPS aktif.', 3: 'Waktu habis mencari lokasi. Coba lagi di tempat terbuka.' };
+    $('infoGps').innerHTML = '<span class="err">' + (pesan[err.code] || 'Gagal membaca lokasi.') + '</span>';
+    state.gps = null; cekSiap();
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+}
+
+function perbaruiInfoLokasi() {
+  const kode = $('lokasi').value;
+  const lain = kode === state.kodeLain;
+  $('wadahTempat').style.display = lain ? 'block' : 'none';
+  if (!state.gps) return;
+  const g = state.gps;
+  let html = `Posisi Anda: ${g.lat.toFixed(6)}, ${g.lng.toFixed(6)} · akurasi ±${Math.round(g.akurasi)} m`;
+  if (g.akurasi > 100) html += '<br><span class="warn">Akurasi rendah — sebaiknya perbarui lokasi di tempat terbuka.</span>';
+  const l = state.lokasi.find(x => x.kode === kode);
+  if (l) {
+    const j = jarakMeter(g.lat, g.lng, l.lat, l.lng);
+    html += j <= l.radius
+      ? `<br><span class="ok">✓ Dalam radius ${l.nama} (${formatJarak(j)})</span>`
+      : `<br><span class="warn">⚠ Di luar radius ${l.nama}: ${formatJarak(j)} (batas ${l.radius} m). Presensi tetap bisa dikirim, tetapi akan ditandai perlu verifikasi.</span>`;
+  }
+  $('infoGps').innerHTML = html;
+}
+
+function jarakMeter(lat1, lng1, lat2, lng2) {
+  const R = 6371000, r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLng = (lng2 - lng1) * r;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*r) * Math.cos(lat2*r) * Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+const formatJarak = m => m < 1000 ? Math.round(m) + ' m' : (m/1000).toFixed(1) + ' km';
+
+/* ---------- Foto: kompres + cap waktu/lokasi ---------- */
+$('btnFoto').onclick = () => $('foto').click();
+$('foto').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  state.umurFoto = file.lastModified ? Math.max(0, (Date.now() - file.lastModified) / 1000) : null;
+  $('infoFoto').textContent = 'Memproses foto…';
+  try {
+    const img = await bacaGambar(file);
+    const maks = 1024, skala = Math.min(1, maks / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * skala); c.height = Math.round(img.height * skala);
+    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, c.width, c.height);
+    // cap teks di bagian bawah foto
+    const teks = [ 'Nurul Ashri · ' + new Date().toLocaleString('id-ID'),
+      state.gps ? `${state.gps.lat.toFixed(6)}, ${state.gps.lng.toFixed(6)}` : 'GPS belum terbaca' ];
+    const fs = Math.max(14, Math.round(c.width / 40));
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, c.height - fs * 2.8, c.width, fs * 2.8);
+    ctx.fillStyle = '#fff'; ctx.font = `${fs}px sans-serif`;
+    ctx.fillText(teks[0], fs * .6, c.height - fs * 1.6); ctx.fillText(teks[1], fs * .6, c.height - fs * .5);
+    state.foto = c.toDataURL('image/jpeg', 0.72);
+    $('pratinjau').src = state.foto; $('pratinjau').style.display = 'block';
+    $('btnFoto').textContent = '📷 Ulangi Foto';
+    $('infoFoto').innerHTML = state.umurFoto > 300
+      ? '<span class="warn">Foto ini tampaknya bukan jepretan baru dan akan ditandai perlu verifikasi.</span>'
+      : '<span class="ok">✓ Foto siap</span>';
+  } catch (err) {
+    state.foto = null; $('infoFoto').innerHTML = '<span class="err">Foto tidak dapat dibaca. Coba lagi.</span>';
+  }
+  cekSiap();
+};
+
+function bacaGambar(file) {
+  return new Promise((ok, gagal) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); ok(img); };
+    img.onerror = gagal; img.src = url;
+  });
+}
+
+/* ---------- Validasi & kirim ---------- */
+function cekSiap() {
+  const siap = $('kode').value.trim() && $('pin').value.trim() && state.jenis &&
+               $('lokasi').value && state.gps && state.foto && $('keterangan').value.trim() &&
+               ($('lokasi').value !== state.kodeLain || $('namaTempat').value.trim()) &&
+               (state.jenis !== 'Lembur Mulai' ||
+                 ($('rencanaJam').value && $('pemberiPerintah').value.trim()));
+  $('btnKirim').disabled = !siap;
+}
+['kode', 'pin', 'keterangan', 'namaTempat', 'pemberiPerintah', 'rencanaJam'].forEach(id => $(id).addEventListener('input', cekSiap));
+$('rencanaJam').addEventListener('change', cekSiap);
+$('lokasi').addEventListener('change', () => { perbaruiInfoLokasi(); cekSiap(); });
+$('btnGps').onclick = ambilGps;
+
+$('btnKirim').onclick = async () => {
+  const btn = $('btnKirim'); btn.disabled = true; btn.textContent = 'Mengirim…';
+  const kode = $('kode').value.trim().toUpperCase();
+  try { localStorage.setItem('presensi_kode', kode); } catch (e) {}
+  try {
+    const r = await panggil('prosesPresensi', {
+      kode, pin: $('pin').value.trim(), jenis: state.jenis, lokasi: $('lokasi').value,
+      keterangan: $('keterangan').value.trim(),
+      rencanaJam: state.jenis === 'Lembur Mulai' ? Number($('rencanaJam').value) : '',
+      pemberiPerintah: state.jenis === 'Lembur Mulai' ? $('pemberiPerintah').value.trim() : '',
+      namaTempat: $('lokasi').value === state.kodeLain ? $('namaTempat').value.trim() : '', lat: state.gps.lat, lng: state.gps.lng,
+      akurasi: state.gps.akurasi, foto: state.foto, umurFotoDetik: state.umurFoto,
+      perangkat: navigator.userAgent
+    });
+    if (r.ok) {
+      let pesan = `<b>${r.nama}</b><br>${r.pesan}`;
+      if (r.catatan && r.catatan.length) pesan += `<br><span class="warn">Ditandai perlu verifikasi: ${r.catatan.join('; ')}</span>`;
+      tampilHasil(true, pesan);
+      // kosongkan isian untuk presensi berikutnya
+      $('pin').value = ''; $('keterangan').value = ''; $('namaTempat').value = '';
+      $('rencanaJam').value = ''; $('pemberiPerintah').value = ''; state.foto = null;
+      $('pratinjau').style.display = 'none'; $('btnFoto').textContent = '📷 Ambil Foto'; $('infoFoto').textContent = '';
+      $('foto').value = '';
+    } else {
+      tampilHasil(false, r.pesan);
+    }
+  } catch (err) {
+    tampilHasil(false, 'Gagal mengirim. Periksa koneksi internet lalu coba lagi.');
+  }
+  btn.textContent = 'Kirim Presensi'; cekSiap();
+};
+
+function tampilHasil(ok, html) {
+  const h = $('hasil'); h.className = 'kartu tampil';
+  h.style.borderLeft = '5px solid ' + (ok ? 'var(--hijau)' : 'var(--merah)');
+  h.innerHTML = (ok ? '✅ ' : '❌ ') + html;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------- Mulai ---------- */
+try { $('kode').value = localStorage.getItem('presensi_kode') || ''; } catch (e) {}
+muatConfig().then(ambilGps);
+</script>
+</body>
+</html>
