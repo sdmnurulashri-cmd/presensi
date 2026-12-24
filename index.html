@@ -46,6 +46,12 @@
   .kecil { font-size:12px; color:var(--abu); text-align:center; margin-top:14px; }
   #btnPasang { display:none; margin-top:10px; padding:8px 14px; border:0; border-radius:8px;
            background:#fff; color:var(--hijau); font-weight:700; font-size:14px; cursor:pointer; }
+  #tipIos { display:none; position:relative; margin-top:10px; padding:10px 34px 10px 12px; border-radius:10px;
+           background:#fff; color:#1f2937; font-size:14px; line-height:1.45; }
+  #tipIos b { color:var(--hijau); }
+  #tipIos ol { margin:4px 0 0; padding-left:20px; }
+  #tutupIos { position:absolute; top:4px; right:6px; border:0; background:none; font-size:20px;
+           color:#6b7280; cursor:pointer; padding:4px 8px; }
 </style>
 </head>
 <body>
@@ -53,6 +59,15 @@
   <h1>Presensi Yayasan Nurul Ashri</h1>
   <p id="jam">—</p>
   <button id="btnPasang" type="button">📲 Pasang aplikasi di HP</button>
+  <div id="tipIos" role="note">
+    <button id="tutupIos" type="button" aria-label="Tutup petunjuk">✕</button>
+    <b>Pasang Presensi NA di iPhone</b>
+    <ol>
+      <li>Ketuk ikon <b>Bagikan</b> (kotak dengan panah ke atas) di bawah layar</li>
+      <li>Pilih <b>Tambahkan ke Layar Utama</b></li>
+      <li>Ketuk <b>Tambah</b></li>
+    </ol>
+  </div>
 </header>
 
 <main>
@@ -368,6 +383,21 @@ $('btnPasang').onclick = async () => {
   promptPasang = null; $('btnPasang').style.display = 'none';
 };
 window.addEventListener('appinstalled', () => { $('btnPasang').style.display = 'none'; });
+
+// Petunjuk khusus iPhone/iPad: Safari tidak punya tombol pasang otomatis
+(() => {
+  const ua = navigator.userAgent;
+  const iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const terpasang = window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  let ditutup = false;
+  try { ditutup = localStorage.getItem('presensi_tip_ios') === 'tutup'; } catch (e) {}
+  if (iOS && !terpasang && !ditutup) $('tipIos').style.display = 'block';
+  $('tutupIos').onclick = () => {
+    $('tipIos').style.display = 'none';
+    try { localStorage.setItem('presensi_tip_ios', 'tutup'); } catch (e) {}
+  };
+})();
 </script>
 </body>
 </html>
