@@ -64,6 +64,7 @@
   .pj .aksi { display:flex; gap:8px; margin-top:8px; }
   .pj .aksi button { flex:1; padding:10px; border:0; border-radius:8px; font-weight:700; cursor:pointer; }
   .setuju { background:var(--hijau); color:#fff; } .tolak { background:#fde8e8; color:var(--merah); }
+  .lnk { margin-top:8px; padding:4px 0; border:0; background:none; color:var(--hijau); font-size:13px; font-weight:600; cursor:pointer; }
   .h2 { font-size:15px; font-weight:700; margin:14px 0 4px; }
   #tipIos { display:none; position:relative; margin-top:10px; padding:10px 34px 10px 12px; border-radius:10px;
            background:#fff; color:#1f2937; font-size:14px; line-height:1.45; }
@@ -103,6 +104,7 @@
         <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••••">
       </div>
     </div>
+    <button type="button" id="lnkPin" class="lnk">🔑 Ganti PIN</button>
   </div>
 
   <nav class="tabs" id="tabs">
@@ -187,6 +189,19 @@
   <section class="tab" id="tabRiwayat" hidden>
     <button class="tombol kedua" id="rwMuat" type="button">Tampilkan riwayat saya</button>
     <div class="kartu" id="rwIsi" style="display:none;margin-top:12px"></div>
+  </section>
+
+  <section class="tab" id="tabPin" hidden>
+    <div class="kartu">
+      <div class="info" style="margin-top:0">Isi kode pegawai dan <b>PIN lama</b> di bagian atas, lalu buat PIN baru.
+        PIN hanya diketahui oleh Anda; admin tidak dapat melihatnya.</div>
+      <label for="pinBaru">PIN baru (6 angka)</label>
+      <input id="pinBaru" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••">
+      <label for="pinBaru2">Ulangi PIN baru</label>
+      <input id="pinBaru2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••">
+      <div class="info">Hindari angka berurutan atau berulang (mis. 123456, 111111) dan tanggal lahir.</div>
+    </div>
+    <button class="tombol utama" id="btnGantiPin" type="button">Simpan PIN Baru</button>
   </section>
 
   <section class="tab" id="tabPersetujuan" hidden>
@@ -559,6 +574,27 @@ $('psIsi').addEventListener('click', async e => {
     if (r.ok) muatPersetujuan(); else kartu.querySelectorAll('button').forEach(x => x.disabled = false);
   } catch (err) { tampilHasil(false, 'Gagal menyimpan. Periksa koneksi internet.'); kartu.querySelectorAll('button').forEach(x => x.disabled = false); }
 });
+
+/* ---------- Ganti PIN ---------- */
+$('lnkPin').onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.remove('aktif'));
+  document.querySelectorAll('section.tab').forEach(s => { s.hidden = s.id !== 'tabPin'; });
+  $('hasil').className = 'kartu';
+  $('pinBaru').focus();
+};
+$('btnGantiPin').onclick = async () => {
+  const id = identitas(); if (!id) return;
+  const a = $('pinBaru').value.trim(), b2 = $('pinBaru2').value.trim();
+  if (!/^\d{6}$/.test(a)) return tampilHasil(false, 'PIN baru harus 6 angka.');
+  if (a !== b2) return tampilHasil(false, 'Ulangan PIN baru tidak sama.');
+  const b = $('btnGantiPin'); b.disabled = true; b.textContent = 'Menyimpan…';
+  try {
+    const r = await panggil('gantiPin', Object.assign({}, id, { pinBaru: a }));
+    tampilHasil(r.ok, esc(r.pesan));
+    if (r.ok) { $('pin').value = ''; $('pinBaru').value = ''; $('pinBaru2').value = ''; }
+  } catch (e) { tampilHasil(false, 'Gagal menyimpan. Periksa koneksi internet.'); }
+  b.disabled = false; b.textContent = 'Simpan PIN Baru';
+};
 
 /* ---------- Mulai ---------- */
 try { $('kode').value = localStorage.getItem('presensi_kode') || ''; } catch (e) {}
