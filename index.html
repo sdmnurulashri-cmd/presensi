@@ -46,6 +46,25 @@
   .kecil { font-size:12px; color:var(--abu); text-align:center; margin-top:14px; }
   #btnPasang { display:none; margin-top:10px; padding:8px 14px; border:0; border-radius:8px;
            background:#fff; color:var(--hijau); font-weight:700; font-size:14px; cursor:pointer; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:12px; }
+  .tabs button { padding:10px 8px; border:1px solid #d1d5db; background:#fff;
+           border-radius:999px; font-size:14px; font-weight:600; color:#374151; cursor:pointer; white-space:nowrap; }
+  .tabs button.aktif { background:var(--hijau); border-color:var(--hijau); color:#fff; }
+  .tab[hidden] { display:none; }
+  .ringkas { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:8px 0 12px; }
+  .ringkas div { background:#f4f6f5; border-radius:8px; padding:8px 4px; text-align:center; }
+  .ringkas b { display:block; font-size:20px; color:#1f2937; }
+  .ringkas span { font-size:11px; color:var(--abu); }
+  table.riw { width:100%; border-collapse:collapse; font-size:13px; }
+  table.riw th, table.riw td { text-align:left; padding:7px 4px; border-bottom:1px solid #eef0ef; vertical-align:top; }
+  table.riw th { font-size:12px; color:var(--abu); font-weight:600; }
+  .st-hadir { color:var(--hijau); } .st-terlambat, .st-izin, .st-sakit, .st-cuti { color:var(--oranye); }
+  .st-alpa { color:var(--merah); font-weight:600; } .st-libur, .st-kosong { color:#9ca3af; }
+  .pj { border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; margin-top:10px; font-size:14px; }
+  .pj .aksi { display:flex; gap:8px; margin-top:8px; }
+  .pj .aksi button { flex:1; padding:10px; border:0; border-radius:8px; font-weight:700; cursor:pointer; }
+  .setuju { background:var(--hijau); color:#fff; } .tolak { background:#fde8e8; color:var(--merah); }
+  .h2 { font-size:15px; font-weight:700; margin:14px 0 4px; }
   #tipIos { display:none; position:relative; margin-top:10px; padding:10px 34px 10px 12px; border-radius:10px;
            background:#fff; color:#1f2937; font-size:14px; line-height:1.45; }
   #tipIos b { color:var(--hijau); }
@@ -86,6 +105,14 @@
     </div>
   </div>
 
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="tabPresensi" class="aktif">Presensi</button>
+    <button type="button" data-tab="tabPengajuan">Izin / Cuti / Sakit</button>
+    <button type="button" data-tab="tabRiwayat">Riwayat Saya</button>
+    <button type="button" data-tab="tabPersetujuan">Persetujuan</button>
+  </nav>
+
+  <section class="tab" id="tabPresensi">
   <div class="kartu">
     <label>Jenis Presensi</label>
     <div class="jenis" id="jenis"></div>
@@ -135,6 +162,38 @@
   <button class="tombol utama" id="btnKirim" disabled>Kirim Presensi</button>
   <p class="kecil">Waktu presensi dicatat menurut jam server, bukan jam HP.<br>
     Foto dan lokasi dipakai hanya untuk keperluan presensi.</p>
+  </section>
+
+  <section class="tab" id="tabPengajuan" hidden>
+    <div class="kartu">
+      <label for="pjJenis">Jenis</label>
+      <select id="pjJenis"><option>Izin</option><option>Sakit</option><option>Cuti</option></select>
+      <div class="baris">
+        <div><label for="pjMulai">Mulai</label><input id="pjMulai" type="date"></div>
+        <div><label for="pjSelesai">Selesai</label><input id="pjSelesai" type="date"></div>
+      </div>
+      <label for="pjAlasan">Alasan <span class="warn">(wajib)</span></label>
+      <textarea id="pjAlasan" maxlength="500" placeholder="Tuliskan alasan secara singkat dan jelas."></textarea>
+      <label>Lampiran <span id="pjWajib" class="info"></span></label>
+      <input id="pjFile" type="file" accept="image/*" style="display:none">
+      <button class="tombol kedua" id="pjBtnFile" type="button">📎 Foto surat / lampiran</button>
+      <img id="pjPratinjau" alt="Pratinjau lampiran" style="display:none;width:100%;border-radius:8px;margin-top:10px">
+      <div class="info">Hanya hari kerja (Senin–Jumat, di luar libur nasional) yang dihitung.
+        Pengajuan disetujui atasan unit, lalu disahkan POSDI.</div>
+    </div>
+    <button class="tombol utama" id="pjKirim" type="button">Kirim Pengajuan</button>
+  </section>
+
+  <section class="tab" id="tabRiwayat" hidden>
+    <button class="tombol kedua" id="rwMuat" type="button">Tampilkan riwayat saya</button>
+    <div class="kartu" id="rwIsi" style="display:none;margin-top:12px"></div>
+  </section>
+
+  <section class="tab" id="tabPersetujuan" hidden>
+    <div class="info" style="margin-bottom:10px">Khusus atasan unit dan POSDI. Isi kode pegawai dan PIN Anda di atas.</div>
+    <button class="tombol kedua" id="psMuat" type="button">Muat pengajuan yang menunggu</button>
+    <div id="psIsi"></div>
+  </section>
 </main>
 
 <script>
@@ -161,7 +220,7 @@ function panggil(fungsi, data) {
   }
   // text/plain agar tidak memicu preflight CORS
   return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                          body: JSON.stringify(data) }).then(r => r.json());
+                          body: JSON.stringify(Object.assign({ aksi: fungsi }, data)) }).then(r => r.json());
 }
 
 /* ---------- Jam ---------- */
@@ -340,8 +399,10 @@ $('btnKirim').onclick = async () => {
       perangkat: navigator.userAgent
     });
     if (r.ok) {
-      let pesan = `<b>${r.nama}</b><br>${r.pesan}`;
+      let pesan = `<b>${esc(r.nama)}</b><br>${esc(r.pesan)}`;
+      if (r.waktu && r.waktu.status) pesan += `<br>⏰ ${esc(r.waktu.status)}${r.waktu.jadwal ? ' · jadwal pulang ' + esc(r.waktu.jadwal) : ''}`;
       if (r.catatan && r.catatan.length) pesan += `<br><span class="warn">Ditandai perlu verifikasi: ${r.catatan.join('; ')}</span>`;
+      if (r.riwayat) pesan += '<div class="h2">Riwayat 14 hari terakhir</div>' + htmlRiwayat(r.riwayat, true);
       tampilHasil(true, pesan);
       // kosongkan isian untuk presensi berikutnya
       $('pin').value = ''; $('keterangan').value = ''; $('namaTempat').value = '';
@@ -363,6 +424,141 @@ function tampilHasil(ok, html) {
   h.innerHTML = (ok ? '✅ ' : '❌ ') + html;
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+/* ---------- Utilitas ---------- */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function identitas() {
+  const kode = $('kode').value.trim().toUpperCase(), pin = $('pin').value.trim();
+  if (!kode || !pin) { tampilHasil(false, 'Isi kode pegawai dan PIN di bagian atas terlebih dahulu.'); return null; }
+  try { localStorage.setItem('presensi_kode', kode); } catch (e) {}
+  return { kode, pin };
+}
+const tglId = t => { const [y, m, d] = t.split('-'); return `${d}/${m}`; };
+
+/* ---------- Tab ---------- */
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('aktif', x === b));
+  document.querySelectorAll('section.tab').forEach(s => { s.hidden = s.id !== b.dataset.tab; });
+  $('hasil').className = 'kartu';
+});
+
+/* ---------- Riwayat ---------- */
+function htmlRiwayat(r, ringkas) {
+  const k = r.ringkasan;
+  let s = `<div class="ringkas">
+    <div><b>${k.hadir}</b><span>Hadir</span></div>
+    <div><b>${k.terlambat}</b><span>Terlambat</span></div>
+    <div><b>${k.tidakAbsenPulang}</b><span>Tdk absen pulang</span></div>
+    <div><b>${k.alpa}</b><span>Alpa</span></div>
+    <div><b>${k.izin}</b><span>Izin</span></div>
+    <div><b>${k.sakit}</b><span>Sakit</span></div>
+    <div><b>${k.cuti}</b><span>Cuti</span></div>
+    <div><b>${k.sisaCuti}</b><span>Sisa cuti</span></div>
+  </div><div class="info" style="margin:-6px 0 8px">Angka tahun ${esc(k.tahun)} (hari kerja). Hak cuti ${k.hakCuti} hari${k.cutiMenunggu ? ', ' + k.cutiMenunggu + ' hari menunggu persetujuan' : ''}.</div>`;
+  s += '<table class="riw"><tr><th>Tgl</th><th>Masuk</th><th>Pulang</th><th>Keterangan</th></tr>' +
+    r.hari.map(x => `<tr><td>${x.hari} ${tglId(x.tanggal)}</td><td>${esc(x.masuk) || '–'}</td><td>${esc(x.pulang) || '–'}</td>
+      <td class="st-${esc(x.jenis)}">${esc(x.status)}</td></tr>`).join('') + '</table>';
+  if (!ringkas && r.pengajuan && r.pengajuan.length) {
+    s += '<div class="h2">Pengajuan terakhir</div>' + r.pengajuan.map(p =>
+      `<div class="pj"><b>${esc(p.jenis)}</b> ${tglId(p.mulai)}${p.selesai !== p.mulai ? '–' + tglId(p.selesai) : ''} · ${p.hari} hari<br>
+       <span class="${p.status === 'Disahkan' ? 'ok' : p.status === 'Ditolak' ? 'err' : 'warn'}">${esc(p.status)}</span>
+       ${p.catatan ? '<br><span class="info">' + esc(p.catatan) + '</span>' : ''}</div>`).join('');
+  }
+  return s;
+}
+$('rwMuat').onclick = async () => {
+  const id = identitas(); if (!id) return;
+  const b = $('rwMuat'); b.disabled = true; b.textContent = 'Memuat…';
+  try {
+    const r = await panggil('lihatRiwayat', id);
+    if (r.ok) { $('rwIsi').style.display = 'block'; $('rwIsi').innerHTML = `<b>${esc(r.nama)}</b>` + htmlRiwayat(r, false); $('hasil').className = 'kartu'; }
+    else tampilHasil(false, esc(r.pesan));
+  } catch (e) { tampilHasil(false, 'Gagal memuat. Periksa koneksi internet.'); }
+  b.disabled = false; b.textContent = 'Tampilkan riwayat saya';
+};
+
+/* ---------- Pengajuan ---------- */
+const pj = { lampiran: null };
+function kompresGambar(file, maks) {
+  return bacaGambar(file).then(img => {
+    const sk = Math.min(1, maks / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * sk); c.height = Math.round(img.height * sk);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.75);
+  });
+}
+function aturWajibLampiran() {
+  $('pjWajib').textContent = $('pjJenis').value === 'Sakit' ? '(wajib bila sakit lebih dari 1 hari kerja)' : '(opsional)';
+}
+$('pjJenis').onchange = aturWajibLampiran; aturWajibLampiran();
+(() => { const t = new Date(); const s = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  $('pjMulai').value = s; $('pjSelesai').value = s; })();
+$('pjMulai').onchange = () => { if ($('pjSelesai').value < $('pjMulai').value) $('pjSelesai').value = $('pjMulai').value; };
+$('pjBtnFile').onclick = () => $('pjFile').click();
+$('pjFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    pj.lampiran = await kompresGambar(f, 1600);
+    $('pjPratinjau').src = pj.lampiran; $('pjPratinjau').style.display = 'block';
+    $('pjBtnFile').textContent = '📎 Ganti lampiran';
+  } catch (x) { pj.lampiran = null; tampilHasil(false, 'Lampiran tidak dapat dibaca. Gunakan foto (JPG/PNG).'); }
+};
+$('pjKirim').onclick = async () => {
+  const id = identitas(); if (!id) return;
+  const b = $('pjKirim'); b.disabled = true; b.textContent = 'Mengirim…';
+  try {
+    const r = await panggil('ajukanPengajuan', Object.assign({}, id, {
+      jenis: $('pjJenis').value, mulai: $('pjMulai').value, selesai: $('pjSelesai').value,
+      alasan: $('pjAlasan').value.trim(), lampiran: pj.lampiran
+    }));
+    if (r.ok) {
+      tampilHasil(true, esc(r.pesan));
+      $('pjAlasan').value = ''; pj.lampiran = null; $('pjFile').value = '';
+      $('pjPratinjau').style.display = 'none'; $('pjBtnFile').textContent = '📎 Foto surat / lampiran';
+    } else tampilHasil(false, esc(r.pesan));
+  } catch (e) { tampilHasil(false, 'Gagal mengirim. Periksa koneksi internet.'); }
+  b.disabled = false; b.textContent = 'Kirim Pengajuan';
+};
+
+/* ---------- Persetujuan ---------- */
+async function muatPersetujuan() {
+  const id = identitas(); if (!id) return;
+  const b = $('psMuat'); b.disabled = true; b.textContent = 'Memuat…';
+  try {
+    const r = await panggil('daftarPersetujuan', id);
+    if (!r.ok) { tampilHasil(false, esc(r.pesan)); $('psIsi').innerHTML = ''; }
+    else {
+      $('hasil').className = 'kartu';
+      $('psIsi').innerHTML = `<div class="info" style="margin-top:10px">Peran: <b>${esc(r.peran)}</b> · ${r.daftar.length} pengajuan menunggu</div>` +
+        (r.daftar.length ? r.daftar.map(x => `<div class="pj" data-id="${esc(x.id)}">
+          <b>${esc(x.nama)}</b> (${esc(x.kode)}) · ${esc(x.unit)}<br>
+          <b>${esc(x.jenis)}</b> ${tglId(x.mulai)}${x.selesai !== x.mulai ? '–' + tglId(x.selesai) : ''} · ${x.hari} hari kerja
+          ${x.sisaCuti !== undefined ? ' · sisa cuti ' + x.sisaCuti + ' hari' : ''}<br>
+          <span class="info">Alasan: ${esc(x.alasan)}${x.lampiran ? ' · ada lampiran (lihat di sheet Pengajuan)' : ''}</span><br>
+          <span class="warn">${esc(x.tahap)}</span>${x.catatanAtasan ? ' <span class="info">· catatan atasan: ' + esc(x.catatanAtasan) + '</span>' : ''}
+          <input class="psCat" placeholder="Catatan (wajib bila menolak)" style="margin-top:8px">
+          <div class="aksi"><button class="tolak" data-k="tolak">Tolak</button><button class="setuju" data-k="setuju">Setujui</button></div>
+        </div>`).join('') : '<p class="info">Tidak ada pengajuan yang menunggu keputusan Anda.</p>');
+    }
+  } catch (e) { tampilHasil(false, 'Gagal memuat. Periksa koneksi internet.'); }
+  b.disabled = false; b.textContent = 'Muat ulang pengajuan yang menunggu';
+}
+$('psMuat').onclick = muatPersetujuan;
+$('psIsi').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-k]'); if (!btn) return;
+  const kartu = btn.closest('.pj'), id = identitas(); if (!id) return;
+  kartu.querySelectorAll('button').forEach(x => x.disabled = true);
+  try {
+    const r = await panggil('putuskanPengajuan', Object.assign({}, id, {
+      id: kartu.dataset.id, keputusan: btn.dataset.k, catatan: kartu.querySelector('.psCat').value.trim()
+    }));
+    tampilHasil(r.ok, esc(r.pesan));
+    if (r.ok) muatPersetujuan(); else kartu.querySelectorAll('button').forEach(x => x.disabled = false);
+  } catch (err) { tampilHasil(false, 'Gagal menyimpan. Periksa koneksi internet.'); kartu.querySelectorAll('button').forEach(x => x.disabled = false); }
+});
 
 /* ---------- Mulai ---------- */
 try { $('kode').value = localStorage.getItem('presensi_kode') || ''; } catch (e) {}
